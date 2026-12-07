@@ -1,0 +1,251 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Food Rescue Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: left rail with the 4-step workflow + traceable log; right, a phone-sized app that changes role at each step. */
+:root{
+  --bg:#f2f4ef; --surface:#ffffff; --surface2:#e9eee6; --fg:#16231c; --muted:#5a6b60; --line:#d4dccf;
+  --accent:#0d6b4d; --accent-fg:#ffffff; --accent-soft:#d7eadf;
+  --warm:#c76a00; --warm-soft:#fbe6c8; --bad:#b3341f;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif; --body:"DM Sans",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1713; --surface:#18231d; --surface2:#213028; --fg:#e8f0ea; --muted:#9bb0a3; --line:#2c3d33;
+  --accent:#4cc795; --accent-fg:#06281b; --accent-soft:#1d3a2d; --warm:#f0a13a; --warm-soft:#3d2c12; --bad:#f08a76; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1713; --surface:#18231d; --surface2:#213028; --fg:#e8f0ea; --muted:#9bb0a3; --line:#2c3d33;
+  --accent:#4cc795; --accent-fg:#06281b; --accent-soft:#1d3a2d; --warm:#f0a13a; --warm-soft:#3d2c12; --bad:#f08a76; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible,.step:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:40px;align-items:start}
+.rail{min-width:0;display:flex;flex-direction:column;gap:28px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.02;margin:6px 0 10px;text-wrap:balance}
+.lede{color:var(--muted);max-width:46ch;margin:0}
+.steps{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px;border-radius:10px;border:1px solid transparent;background:none;text-align:left;cursor:pointer;width:100%}
+.step[disabled]{cursor:default;opacity:.5}
+.step .n{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-family:var(--mono);font-size:13px;font-weight:500}
+.step b{display:block;font-weight:700}
+.step span.d{display:block;color:var(--muted);font-size:13px}
+.step.on{background:var(--surface);border-color:var(--line)}
+.step.on .n{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.step.done .n{border-color:var(--accent);color:var(--accent)}
+.logbox{border-top:1px solid var(--line);padding-top:14px}
+.log{font-family:var(--mono);font-size:12px;margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px;max-height:190px;overflow:auto}
+.log li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;color:var(--muted)}
+.log li b{color:var(--fg);font-weight:500}
+.phone{width:400px;max-width:100%;height:760px;background:var(--surface);border:1px solid var(--line);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 18px 50px -24px rgba(10,30,20,.45)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--display);font-weight:800;font-size:18px}
+.role{font-family:var(--mono);font-size:11px;padding:4px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.screen{flex:1;overflow:auto;padding:18px 20px 22px;display:flex;flex-direction:column;gap:14px;min-height:0}
+h2{font-family:var(--display);font-size:24px;line-height:1.1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0;font-size:14px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+select{padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-family:var(--body);font-size:15px;text-transform:none;letter-spacing:0;color:var(--fg)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;min-width:0}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:20px;cursor:pointer}
+.stepper output{min-width:64px;text-align:center;font-family:var(--display);font-size:28px;font-weight:800}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.chk input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.btn{border:0;border-radius:12px;padding:14px 16px;font-weight:700;background:var(--accent);color:var(--accent-fg);cursor:pointer;width:100%}
+.btn.ghost{background:var(--surface2);color:var(--fg)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);display:flex;flex-direction:column;gap:6px;text-align:left;width:100%;cursor:pointer;min-width:0}
+.card.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.card .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.card .m{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+.score{font-family:var(--mono);color:var(--accent)}
+.ver{font-size:11px;font-family:var(--mono);color:var(--accent)}
+.pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:99px;background:var(--warm-soft);color:var(--warm)}
+.push{border-radius:14px;padding:12px 14px;background:var(--fg);color:var(--bg);display:flex;flex-direction:column;gap:2px}
+.push small{opacity:.7;font-family:var(--mono);font-size:11px}
+.sms{align-self:flex-start;max-width:90%;background:var(--surface2);padding:10px 12px;border-radius:14px 14px 14px 4px;font-family:var(--mono);font-size:12px}
+.tog{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.tog input{accent-color:var(--accent);width:18px;height:18px}
+.scan{height:6px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.scan i{display:block;height:100%;width:40%;background:var(--accent);border-radius:99px;animation:sl 1s ease-in-out infinite alternate}
+@keyframes sl{from{margin-left:0}to{margin-left:60%}}
+.map{width:100%;border-radius:14px;border:1px solid var(--line);background:var(--surface2);display:block}
+.map .road{stroke:var(--surface);stroke-width:9;fill:none;stroke-linecap:round}
+.map .route{stroke:var(--accent);stroke-width:4;fill:none;stroke-dasharray:2 8;stroke-linecap:round}
+.map .pin{fill:var(--warm)} .map .pin2{fill:var(--accent)} .map .dot{fill:var(--fg);stroke:var(--surface);stroke-width:3}
+.map text{font-family:var(--mono);font-size:11px;fill:var(--fg)}
+.receipt{border:1px dashed var(--line);border-radius:14px;padding:14px;font-family:var(--mono);font-size:12px;display:flex;flex-direction:column;gap:5px}
+.receipt div{display:flex;justify-content:space-between;gap:10px}
+.big{font-family:var(--display);font-weight:800;font-size:38px;line-height:1;color:var(--accent)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stats small{display:block;color:var(--muted);font-size:12px}
+.note{font-size:12px;color:var(--muted)}
+@media (max-width:920px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:28px}
+  .phone{margin:0 auto;height:auto;min-height:680px;border-radius:26px}
+  .steps{flex-direction:row;flex-wrap:wrap}
+  .step{width:auto;flex:1 1 150px}
+  .step span.d{display:none}
+}
+@media (prefers-reduced-motion:reduce){.scan i{animation:none}}
+</style>
+
+<div class="wrap">
+  <div class="rail">
+    <header>
+      <div class="eyebrow">Clickable prototype</div>
+      <h1>AI-Powered Food Rescue Platform</h1>
+      <p class="lede">Follow one banquet surplus from listing to hand-over. Change the meal count or pickup window in step 1 and the NGO ranking updates. All names and distances are examples.</p>
+    </header>
+    <ol class="steps" id="steps"></ol>
+    <div class="logbox">
+      <div class="eyebrow">Traceable meal log</div>
+      <ul class="log" id="log"></ul>
+    </div>
+  </div>
+  <div class="phone" aria-live="polite">
+    <div class="bar"><span class="brand">Rescue Plate</span><span class="role" id="role"></span></div>
+    <div class="screen" id="screen"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+var STEPS=[["Food Listing","Donor posts meal count, food type and pick-up window."],["AI Notification","Engine ranks nearby verified NGOs."],["Pickup Alert","Volunteer claims the task and navigates."],["Distribution","Hand-over with digital confirmation."]];
+var NGOS=[{n:"Annapurna Seva Trust",d:1.2,cap:150,k:"Community kitchen"},{n:"Hope Shelter Home",d:2.8,cap:80,k:"Shelter"},{n:"Asha Children's Home",d:4.1,cap:200,k:"Children's home"},{n:"Sahara Night Shelter",d:6.5,cap:120,k:"Night shelter"}];
+var s;
+function fresh(){return{step:0,max:0,venue:"Grand Orchid Banquet Hall",food:"Veg meals (rice, dal, sabzi)",meals:120,win:60,checks:[true,true,true],matching:false,ranked:[],sel:0,sms:false,claimed:false,temp:false,served:120,done:false,id:"FR-"+Math.floor(1000+Math.random()*9000),log:[]}}
+function now(){return new Date().toLocaleTimeString([], {hour12:false})}
+function log(t){s.log.unshift([now(),t])}
+function $(id){return document.getElementById(id)}
+var timers=[];
+function clearT(){timers.forEach(function(t){clearTimeout(t);cancelAnimationFrame(t)});timers=[]}
+
+function rank(){
+  return NGOS.map(function(g){
+    var over=s.meals>g.cap?Math.min(30,(s.meals-g.cap)/3):0;
+    var sc=Math.max(40,Math.round(100-g.d*5-over+(s.win<=45?3:0)));
+    return Object.assign({sc:sc,eta:Math.round(g.d*3.5+4)},g);
+  }).sort(function(a,b){return b.sc-a.sc});
+}
+function go(n){clearT();s.step=n;s.max=Math.max(s.max,n);render()}
+
+function renderSteps(){
+  $("steps").innerHTML=STEPS.map(function(x,i){
+    var c="step"+(i===s.step?" on":"")+(i<s.step?" done":"");
+    return '<li><button class="'+c+'" data-go="'+i+'"'+(i>s.max?" disabled":"")+(i===s.step?' aria-current="step"':"")+'><span class="n">'+(i<s.step?"&#10003;":i+1)+'</span><span><b>'+x[0]+'</b><span class="d">'+x[1]+'</span></span></button></li>';
+  }).join("");
+  $("log").innerHTML=s.log.length?s.log.map(function(l){return "<li><span>"+l[0]+"</span><b>"+l[1]+"</b></li>"}).join(""):'<li><span></span><b>Nothing yet. Post a listing to start.</b></li>';
+}
+
+function renderDonor(){
+  $("role").textContent="Donor";
+  var ok=s.checks.every(Boolean);
+  var ck=["Prepared at 18:30, timestamp attached","Packed in insulated thermal containers","Hot items held above 60 C"];
+  return '<h2>List surplus food</h2><p class="sub">'+s.venue+'. Your listing alerts verified NGOs near you.</p>'+
+  '<label class="f" for="food">Food type<select id="food"><option>Veg meals (rice, dal, sabzi)</option><option>Mixed veg and non-veg meals</option><option>Bread and bakery</option><option>Sweets and desserts</option></select></label>'+
+  '<div class="row"><span class="eyebrow">Meals</span><div class="stepper"><button data-a="m-" aria-label="Fewer meals">&minus;</button><output id="meals">'+s.meals+'</output><button data-a="m+" aria-label="More meals">+</button></div></div>'+
+  '<label class="f" for="win">Pick-up window<select id="win"><option value="30">Within 30 min</option><option value="45">Within 45 min</option><option value="60">Within 1 hour</option><option value="90">Within 90 min</option></select></label>'+
+  '<div class="eyebrow">Food safety checklist</div>'+
+  ck.map(function(c,i){return '<label class="chk" for="c'+i+'"><input type="checkbox" id="c'+i+'" data-c="'+i+'"'+(s.checks[i]?" checked":"")+'><span>'+c+'</span></label>'}).join("")+
+  '<button class="btn" id="post" data-a="post"'+(ok?"":" disabled")+'>Post surplus food</button>'+
+  '<p class="note">Listing is blocked until every safety check is ticked.</p>';
+}
+
+function renderMatch(){
+  $("role").textContent="AI matching";
+  if(s.matching){
+    return '<h2>Finding the best NGO</h2><p class="sub">Checking distance, capacity and urgency for '+s.meals+' meals.</p><div class="scan" role="progressbar" aria-label="Matching"><i></i></div><p class="note">Only authenticated NGOs appear here.</p>';
+  }
+  var g=s.ranked[s.sel];
+  return '<h2>Nearest verified NGOs</h2><p class="sub">'+s.meals+' meals, pick up within '+s.win+' min. Tap one to choose.</p>'+
+  s.ranked.map(function(n,i){
+    return '<button class="card'+(i===s.sel?" sel":"")+'" data-sel="'+i+'"><span class="t"><span>'+n.n+'</span><span class="score">'+n.sc+'/100</span></span><span class="m"><span>'+n.d+' km</span><span>takes up to '+n.cap+'</span><span>'+n.k+'</span></span><span class="ver">&#10003; Verified'+(i===0?" &middot; best match":"")+(s.meals>n.cap?" &middot; over capacity":"")+'</span></button>';
+  }).join("")+
+  '<label class="tog" for="sms"><input type="checkbox" id="sms" data-a="sms"'+(s.sms?" checked":"")+'>Low-bandwidth shelter: send alert by SMS</label>'+
+  (s.sms?'<div class="sms">FOOD ALERT '+s.id+': '+s.meals+' meals at '+s.venue+'. Pickup in '+s.win+' min. Reply 1 to accept.</div>':"")+
+  '<button class="btn" data-a="alert">Send alert to '+g.n+'</button>';
+}
+
+function renderPickup(){
+  var g=s.ranked[s.sel];
+  $("role").textContent="Volunteer";
+  if(!s.claimed){
+    return '<div class="push"><small>Push alert &middot; now</small><b>New pickup '+g.d+' km away</b><span>'+s.meals+' meals at '+s.venue+'</span></div>'+
+    '<h2>Pickup task</h2><div class="receipt"><div><span>From</span><span>'+s.venue+'</span></div><div><span>To</span><span>'+g.n+'</span></div><div><span>Meals</span><span>'+s.meals+'</span></div><div><span>Collect within</span><span>'+s.win+' min</span></div></div>'+
+    '<p class="note">'+g.n+' accepted the alert. The first volunteer to claim gets the task.</p><button class="btn" data-a="claim">Claim and navigate</button>';
+  }
+  return '<h2>On the way</h2><p class="sub">Arriving in <b id="eta">'+g.eta+'</b> min</p>'+
+  '<svg class="map" viewBox="0 0 360 230" role="img" aria-label="Route from donor to NGO"><path class="road" d="M20 190 H340 M20 110 H340 M20 40 H340 M70 10 V220 M180 10 V220 M290 10 V220"/><path id="rt" class="route" d="M70 190 H180 V110 H290 V40"/><circle class="pin" cx="70" cy="190" r="9"/><circle class="pin2" cx="290" cy="40" r="9"/><text x="82" y="214">Donor</text><text x="212" y="30">'+g.n.split(" ")[0]+'</text><circle id="dot" class="dot" r="8" cx="70" cy="190"/></svg>'+
+  '<label class="chk" for="tmp"><input type="checkbox" id="tmp" data-a="temp"'+(s.temp?" checked":"")+'><span>Food temperature checked on pickup (above 60 C)</span></label>'+
+  '<button class="btn" id="coll" data-a="collect"'+(s.temp?"":" disabled")+'>Mark as collected</button>';
+}
+
+function renderDist(){
+  var g=s.ranked[s.sel];
+  $("role").textContent="Distribution";
+  if(!s.done){
+    return '<h2>Hand over meals</h2><p class="sub">At '+g.n+'. Record how many people were served.</p>'+
+    '<div class="row"><span class="eyebrow">Served</span><div class="stepper"><button data-a="s-" aria-label="Fewer served">&minus;</button><output>'+s.served+'</output><button data-a="s+" aria-label="More served">+</button></div></div>'+
+    '<p class="note">Collected '+s.meals+' meals. Any difference is logged as unserved.</p><button class="btn" data-a="confirm">Confirm hand-over</button>';
+  }
+  var kg=(s.served*0.4).toFixed(0);
+  return '<div class="big">'+s.served+'</div><h2>meals reached people</h2>'+
+  '<div class="receipt"><div><span>Trace ID</span><span>'+s.id+'</span></div><div><span>Donor</span><span>'+s.venue+'</span></div><div><span>Received by</span><span>'+g.n+'</span></div><div><span>Confirmed</span><span>'+now()+'</span></div></div>'+
+  '<div class="stats"><div><b>'+kg+' kg</b><small>kept out of landfill (est. 0.4 kg per meal)</small></div><div><b>'+Math.round(s.served/s.meals*100)+'%</b><small>of listed meals traced end to end</small></div></div>'+
+  '<button class="btn ghost" data-a="reset">Start a new donation</button>';
+}
+
+function render(){
+  var h=[renderDonor,renderMatch,renderPickup,renderDist][s.step]();
+  $("screen").innerHTML=h;
+  $("screen").scrollTop=0;
+  var f=$("food");if(f)f.value=s.food;var w=$("win");if(w)w.value=s.win;
+  renderSteps();
+  if(s.step===1&&s.matching){timers.push(setTimeout(function(){s.matching=false;s.ranked=rank();s.sel=0;log("AI ranked "+s.ranked.length+" verified NGOs");render()},1400))}
+  if(s.step===2&&s.claimed)animate();
+}
+
+function animate(){
+  var p=$("rt"),d=$("dot"),e=$("eta");if(!p||!d)return;
+  var L=p.getTotalLength(),t0=performance.now(),T=9000,tot=s.ranked[s.sel].eta;
+  function f(t){
+    var k=Math.min(1,(t-t0)/T),pt=p.getPointAtLength(L*k);
+    d.setAttribute("cx",pt.x);d.setAttribute("cy",pt.y);
+    if(e)e.textContent=k>=1?"0":Math.max(1,Math.ceil(tot*(1-k)));
+    if(k<1)timers.push(requestAnimationFrame(f));
+  }
+  timers.push(requestAnimationFrame(f));
+}
+
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-go],[data-a],[data-sel]");if(!b)return;
+  if(b.dataset.go!==undefined){var n=+b.dataset.go;if(n<=s.max)go(n);return}
+  if(b.dataset.sel!==undefined){s.sel=+b.dataset.sel;render();return}
+  var a=b.dataset.a;
+  if(a==="m-"||a==="m+"){s.meals=Math.max(10,Math.min(400,s.meals+(a==="m+"?10:-10)));s.served=s.meals;$("meals").textContent=s.meals}
+  else if(a==="post"){log("Listed "+s.meals+" meals ("+s.id+")");s.matching=true;go(1)}
+  else if(a==="alert"){var g=s.ranked[s.sel];log("Alert "+(s.sms?"by SMS ":"")+"sent to "+g.n);log(g.n+" accepted");go(2)}
+  else if(a==="claim"){s.claimed=true;log("Volunteer claimed pickup");render()}
+  else if(a==="collect"){log("Collected, temperature verified");go(3)}
+  else if(a==="s-"||a==="s+"){s.served=Math.max(0,Math.min(s.meals,s.served+(a==="s+"?5:-5)));render()}
+  else if(a==="confirm"){s.done=true;log("Hand-over confirmed: "+s.served+" meals");render()}
+  else if(a==="reset"){clearT();s=fresh();render()}
+});
+document.addEventListener("change",function(ev){
+  var t=ev.target;
+  if(t.id==="food")s.food=t.value;
+  else if(t.id==="win")s.win=+t.value;
+  else if(t.dataset.c!==undefined){s.checks[+t.dataset.c]=t.checked;$("post").disabled=!s.checks.every(Boolean)}
+  else if(t.dataset.a==="sms"){s.sms=t.checked;render()}
+  else if(t.dataset.a==="temp"){s.temp=t.checked;$("coll").disabled=!t.checked}
+});
+s=fresh();render();
+})();
+</script>
+
+</body></html>
